@@ -136,12 +136,14 @@ function UserAppointmentsView() {
     id: string;
     message: string;
   } | null>(null);
-  const [cancelledServiceName, setCancelledServiceName] = useState<
-    string | null
-  >(null);
+  const [statusNotice, setStatusNotice] = useState<{
+    kind: "cancelled" | "completed";
+    serviceName: string;
+  } | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [completingId, setCompletingId] = useState<string | null>(null);
   const [attempt, setAttempt] = useState<number>(0);
-  const cancelNoticeRef = useRef<HTMLDivElement>(null);
+  const statusNoticeRef = useRef<HTMLDivElement>(null);
 
   function retryLoad() {
     setLoadError(null);
@@ -185,7 +187,7 @@ function UserAppointmentsView() {
       "o agendamento";
     setCancellingId(appointmentId);
     setActionError(null);
-    setCancelledServiceName(null);
+    setStatusNotice(null);
 
     try {
       const response = await fetch(
@@ -215,7 +217,7 @@ function UserAppointmentsView() {
         }
         return updated;
       });
-      setCancelledServiceName(cancelledName);
+      setStatusNotice({ kind: "cancelled", serviceName: cancelledName });
       await invalidateAppointmentsCache(userId);
     } catch (err: unknown) {
       setActionError({
@@ -230,10 +232,67 @@ function UserAppointmentsView() {
     }
   };
 
-  // O card cancelado sai do filtro atual: o foco vai para o aviso
+  const handleCompleteAppointment = async (appointmentId: string) => {
+    const completedName =
+      appointments.find((appt) => appt.id === appointmentId)?.service?.name ??
+      "o atendimento";
+    setCompletingId(appointmentId);
+    setActionError(null);
+    setStatusNotice(null);
+
+    try {
+      const response = await fetch(
+        `${API_URL}/appointments/${appointmentId}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify({ status: "COMPLETED" }),
+        },
+      );
+
+      const data = (await response.json().catch(() => ({}))) as {
+        error?: string;
+      };
+
+      if (!response.ok) {
+        throw new Error(
+          data.error || "Não foi possível concluir o atendimento.",
+        );
+      }
+
+      setAppointments((prev) => {
+        const updated = prev.map((appt) =>
+          appt.id === appointmentId
+            ? { ...appt, status: "COMPLETED" as const }
+            : appt,
+        );
+        if (userId) {
+          setClientAppointmentsCache(cacheKey, updated);
+        }
+        return updated;
+      });
+      setStatusNotice({ kind: "completed", serviceName: completedName });
+      await invalidateAppointmentsCache(userId);
+    } catch (err: unknown) {
+      setActionError({
+        id: appointmentId,
+        message:
+          err instanceof Error
+            ? err.message
+            : "Erro ao concluir o atendimento.",
+      });
+    } finally {
+      setCompletingId(null);
+    }
+  };
+
+  // O card atualizado sai do filtro atual: o foco vai para o aviso
   useEffect(() => {
-    if (cancelledServiceName) cancelNoticeRef.current?.focus();
-  }, [cancelledServiceName]);
+    if (statusNotice) statusNoticeRef.current?.focus();
+  }, [statusNotice]);
 
   useEffect(() => {
     let ignore = false;
@@ -386,38 +445,67 @@ function UserAppointmentsView() {
         </div>
       </div>
 
-      {cancelledServiceName && (
+      {statusNotice && (
         <div
-          ref={cancelNoticeRef}
+          ref={statusNoticeRef}
           tabIndex={-1}
           role="status"
           className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span>
-            Agendamento de{" "}
-            <span className="font-semibold">{cancelledServiceName}</span>{" "}
-            cancelado. O horário foi liberado.
+            {statusNotice.kind === "completed" ? (
+              <>
+                Atendimento de{" "}
+                <span className="font-semibold">
+                  {statusNotice.serviceName}
+                </span>{" "}
+                marcado como concluído.
+              </>
+            ) : (
+              <>
+                Agendamento de{" "}
+                <span className="font-semibold">
+                  {statusNotice.serviceName}
+                </span>{" "}
+                cancelado. O horário foi liberado.
+              </>
+            )}
           </span>
           <div className="flex flex-wrap items-center gap-2">
+            {statusNotice.kind === "completed" ? (
+              <button
+                type="button"
+                onClick={() => {
+                  handleFilterChange("COMPLETED");
+                  setStatusNotice(null);
+                }}
+                className="px-3.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-800 dark:text-emerald-200 text-xs font-semibold transition-colors cursor-pointer"
+              >
+                Ver concluídos
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleFilterChange("CANCELLED");
+                    setStatusNotice(null);
+                  }}
+                  className="px-3.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-800 dark:text-emerald-200 text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  Ver cancelados
+                </button>
+                <Link
+                  href="/services"
+                  className="px-3.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-800 dark:text-emerald-200 text-xs font-semibold transition-colors"
+                >
+                  Agendar outro serviço
+                </Link>
+              </>
+            )}
             <button
               type="button"
-              onClick={() => {
-                handleFilterChange("CANCELLED");
-                setCancelledServiceName(null);
-              }}
-              className="px-3.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-800 dark:text-emerald-200 text-xs font-semibold transition-colors cursor-pointer"
-            >
-              Ver cancelados
-            </button>
-            <Link
-              href="/services"
-              className="px-3.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-800 dark:text-emerald-200 text-xs font-semibold transition-colors"
-            >
-              Agendar outro serviço
-            </Link>
-            <button
-              type="button"
-              onClick={() => setCancelledServiceName(null)}
+              onClick={() => setStatusNotice(null)}
               className="px-2.5 py-1.5 rounded-lg hover:bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 text-xs font-medium transition-colors cursor-pointer"
             >
               Fechar
@@ -458,6 +546,8 @@ function UserAppointmentsView() {
             appointmentList={filteredAppointments}
             onCancel={isProfessional ? undefined : handleCancelAppointment}
             cancellingId={cancellingId}
+            onComplete={isProfessional ? handleCompleteAppointment : undefined}
+            completingId={completingId}
             cancelError={actionError}
             onDismissCancelError={() => setActionError(null)}
             highlightId={highlightId}

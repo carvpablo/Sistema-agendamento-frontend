@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { CheckCircle2 } from "lucide-react";
 import { useNow } from "@/lib/useNow";
 import {
   formatCurrency,
@@ -37,6 +38,8 @@ export default function AppointmentList({
   appointmentList,
   onCancel,
   cancellingId,
+  onComplete,
+  completingId,
   cancelError = null,
   onDismissCancelError,
   highlightId = null,
@@ -49,6 +52,8 @@ export default function AppointmentList({
   appointmentList: Appointment[];
   onCancel?: (id: string) => void;
   cancellingId?: string | null;
+  onComplete?: (id: string) => void;
+  completingId?: string | null;
   cancelError?: { id: string; message: string } | null;
   onDismissCancelError?: () => void;
   highlightId?: string | null;
@@ -178,11 +183,17 @@ export default function AppointmentList({
                   </h3>
                   <span
                     className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border shrink-0 ${
-                      statusStyles[appointment.status] ||
-                      "bg-secondary text-secondary-foreground border-border"
+                      isOverdue
+                        ? "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/25"
+                        : statusStyles[appointment.status] ||
+                          "bg-secondary text-secondary-foreground border-border"
                     }`}
                   >
-                    {statusLabels[appointment.status] || appointment.status}
+                    {isOverdue
+                      ? isProfessional
+                        ? "Pendente"
+                        : "Aguardando conclusão"
+                      : statusLabels[appointment.status] || appointment.status}
                   </span>
                 </div>
 
@@ -211,7 +222,7 @@ export default function AppointmentList({
                 {isOverdue ? (
                   <p className="text-xs text-muted-foreground">
                     {isProfessional
-                      ? "Horário encerrado — registrado no histórico como agendado."
+                      ? "Horário encerrado — confirme a conclusão para mover ao histórico."
                       : "Horário encerrado — aguarda confirmação de conclusão pelo profissional."}
                   </p>
                 ) : null}
@@ -227,27 +238,55 @@ export default function AppointmentList({
               </span>
             </div>
 
+            {cancelError?.id === appointment.id && (
+              <div
+                ref={cancelErrorRef}
+                tabIndex={-1}
+                role="alert"
+                className="p-3 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive dark:text-red-400 text-xs flex items-center justify-between gap-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span>{cancelError.message}</span>
+                {onDismissCancelError && (
+                  <button
+                    type="button"
+                    onClick={onDismissCancelError}
+                    className="px-2 py-1 rounded-md hover:bg-destructive/20 font-semibold shrink-0 transition-colors cursor-pointer"
+                  >
+                    Fechar
+                  </button>
+                )}
+              </div>
+            )}
+
+            {isProfessional &&
+              appointment.status === "SCHEDULED" &&
+              onComplete &&
+              now > 0 &&
+              new Date(appointment.startAt).getTime() <= now && (
+                <button
+                  type="button"
+                  disabled={completingId === appointment.id}
+                  onClick={() => {
+                    onDismissCancelError?.();
+                    onComplete(appointment.id);
+                  }}
+                  className="w-full inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl text-xs font-semibold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <CheckCircle2
+                    aria-hidden="true"
+                    className="w-4 h-4 shrink-0"
+                    strokeWidth={1.75}
+                  />
+                  <span>
+                    {completingId === appointment.id
+                      ? "Concluindo..."
+                      : "Marcar como concluído"}
+                  </span>
+                </button>
+              )}
+
             {appointment.status === "SCHEDULED" && onCancel && now > 0 && (
               <div className="space-y-2">
-                {cancelError?.id === appointment.id && (
-                  <div
-                    ref={cancelErrorRef}
-                    tabIndex={-1}
-                    role="alert"
-                    className="p-3 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive dark:text-red-400 text-xs flex items-center justify-between gap-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <span>{cancelError.message}</span>
-                    {onDismissCancelError && (
-                      <button
-                        type="button"
-                        onClick={onDismissCancelError}
-                        className="px-2 py-1 rounded-md hover:bg-destructive/20 font-semibold shrink-0 transition-colors cursor-pointer"
-                      >
-                        Fechar
-                      </button>
-                    )}
-                  </div>
-                )}
                 {canCancelAppointment(appointment.startAt) ? (
                   <>
                     <p className="text-xs text-muted-foreground tabular-nums">
