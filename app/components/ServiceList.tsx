@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Clock, Pencil, Search, Trash2 } from "lucide-react";
 import useAuth from "@/store/auth";
-import { API_URL } from "@/lib/api";
+import { apiFetch } from "@/lib/apiFetch";
 import { formatCurrency, formatDuration } from "@/lib/format";
 import { invalidateServicesCache } from "@/app/actions/cacheActions";
 import { cn } from "@/lib/utils";
@@ -162,12 +162,11 @@ export default function ServiceList({
     setStatusFeedback(null);
 
     try {
-      const response = await fetch(`${API_URL}/services/${service.id}`, {
+      const response = await apiFetch(`/services/${service.id}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
         },
-        credentials: "include",
         body: JSON.stringify({
           name: trimmedName,
           description: trimmedDescription,
@@ -238,9 +237,8 @@ export default function ServiceList({
     setStatusFeedback(null);
 
     try {
-      const response = await fetch(`${API_URL}/services/${service.id}`, {
+      const response = await apiFetch(`/services/${service.id}`, {
         method: "DELETE",
-        credentials: "include",
       });
 
       const data = (await response.json().catch(() => ({}))) as {

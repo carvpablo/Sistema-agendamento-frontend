@@ -8,7 +8,7 @@ import { ArrowLeft, CalendarClock, CheckCircle2, Clock } from "lucide-react";
 import { type CreateServiceFormType } from "@/types/types";
 import { invalidateServicesCache } from "@/app/actions/cacheActions";
 import useAuth, { useAuthHydrated } from "@/store/auth";
-import { API_URL } from "@/lib/api";
+import { apiFetch } from "@/lib/apiFetch";
 import { formatCurrency, formatDuration } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -71,12 +71,11 @@ export default function CreateService({ onSuccess }: CreateServiceProps) {
     setCreatedServiceName(null);
 
     try {
-      const response = await fetch(`${API_URL}/services`, {
+      const response = await apiFetch("/services", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        credentials: "include",
         body: JSON.stringify({
           name: data.name.trim(),
           description: data.description?.trim() || undefined,
