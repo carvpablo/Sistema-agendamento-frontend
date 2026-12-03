@@ -1,6 +1,6 @@
 # Agendamentos! — Front-End Web
 
-Interface web responsiva do sistema **Agendamentos!**, construída com **Next.js 16 (App Router)**, **React 19**, **Tailwind CSS v4** e **Zustand**. Oferece jornadas dedicadas para **Clientes** (exploração de catálogo, busca rápida, reserva de horários sem conflito e gestão de agendamentos) e **Profissionais** (publicação de serviços com pré-visualização em tempo real, configuração de janelas de disponibilidade em calendário interativo e acompanhamento da agenda de clientes).
+Interface web responsiva do sistema **Agendamentos!**, construída com **Next.js 16 (App Router)**, **React 19**, **Tailwind CSS v4**, **Zustand** e **LiveKit**. Conta com um **Assistente de Voz em tempo real** para atendimento e agendamentos por voz, além de jornadas dedicadas para **Clientes** (exploração de catálogo, busca rápida, reserva de horários sem conflito e gestão de agendamentos) e **Profissionais** (criação com pré-visualização em tempo real, edição/exclusão inline de serviços, calendário de disponibilidade e conclusão de atendimentos).
 
 > 🔗 **Repositório da API (Back-End):** [github.com/carvpablo/Sistema-agendamento-backend](https://github.com/carvpablo/Sistema-agendamento-backend)
 
@@ -27,6 +27,7 @@ Interface web responsiva do sistema **Agendamentos!**, construída com **Next.js
 | :--- | :--- |
 | **Framework & UI** | Next.js 16.4 (`App Router`, `cacheComponents`) · React 19 · TypeScript |
 | **Estilização & Design System** | Tailwind CSS v4 · Tokens semânticos CSS (`Light` / `Dark` mode) · Lucide Icons |
+| **Voz em Tempo Real** | LiveKit Client SDK (`livekit-client`) |
 | **Gerenciamento de Estado** | Zustand (persistência de sessão com controle de hidratação e filtros) |
 | **Formulários** | React Hook Form |
 | **Testes & Qualidade** | Vitest · React Testing Library · User Event · JSDOM · ESLint 9 |
@@ -35,25 +36,30 @@ Interface web responsiva do sistema **Agendamentos!**, construída com **Next.js
 
 ## Principais Funcionalidades e Jornadas
 
-### 1. Visitante e Catálogo Público
-- **Landing Page (`/`)**: Apresentação clara da proposta de valor para visitantes não autenticados, com acesso direto ao catálogo e criação de conta.
+### 1. Assistente de Voz em Tempo Real (`/voice-agent`)
+- **Destaque na Página Inicial (`/`):** Card dedicado logo na abertura — tanto na Landing Page pública quanto no topo do Painel Logado — além de acesso rápido pela barra lateral e pela paleta de comandos (`Ctrl K` / `⌘K`).
+- **Conexão Segura via LiveKit:** Solicita um token efêmero autenticado ao Back-End (`POST /livekit/token`), entra automaticamente em uma sala exclusiva (`booking-<uuid>`) via `livekit-client` e ativa o microfone do navegador com tratamento de permissão (`NotAllowedError`).
+- **Feedback Visual de Fala & Controles:** Escuta os eventos da sala (`TrackSubscribed`, `ParticipantConnected`, `ActiveSpeakersChanged`) para indicar em tempo real se o **Assistente está falando** ou **Ouvindo você**, com botões para **Mutar/Ativar microfone**, **Encerrar conversa** e desconexão automática ao sair da tela.
+
+### 2. Visitante e Catálogo Público
+- **Landing Page (`/`)**: Apresentação clara da proposta de valor com destaque para o Assistente de Voz, acesso direto ao catálogo e criação de conta.
 - **Catálogo de Serviços (`/services`)**: Busca instantânea (insensível a acentos e maiúsculas/minúsculas) por nome do serviço, descrição ou nome do profissional.
 - **Paleta de Comandos Rápida (`Ctrl K` / `⌘K`)**: Busca global acessível de qualquer tela pelo cabeçalho ou barra lateral, com navegação completa por teclado (`ArrowUp`, `ArrowDown`, `Enter`, `Escape`).
 
-### 2. Jornada do Cliente (`role: "user"`)
-- **Painel Inicial (`/`)**: Visão imediata dos próximos agendamentos em ordem cronológica com folhas de calendário (`DateLeaf`), rótulos temporais relativos (`Hoje`, `Amanhã`, `Em X dias`, `Em andamento`) e contadores de histórico.
+### 3. Jornada do Cliente (`role: "user"`)
+- **Painel Inicial (`/`)**: Destaque para o Assistente de Voz seguido pelos próximos agendamentos em ordem cronológica com folhas de calendário (`DateLeaf`), rótulos temporais relativos (`Hoje`, `Amanhã`, `Em X dias`, `Em andamento`) e contadores de histórico.
 - **Reserva de Horários (`/services/details/[id]`)**: Seleção de profissional, escolha de data disponível e visualização apenas dos slots de horário compatíveis com a duração do serviço.
 - **Meus Agendamentos (`/appointments/[id]`)**:
   - Abas de status sincronizadas com a URL (`?status=SCHEDULED|COMPLETED|CANCELLED|ALL`) e contadores em tempo real.
   - Deep-linking com destaque visual e rolagem suave (`?highlight=<id>`) ao clicar em um compromisso no painel inicial.
   - Cancelamento com confirmação inline no próprio card, respeitando e informando o prazo limite de **24 horas de antecedência**.
 
-### 3. Jornada do Profissional (`role: "professional"`)
-- **Painel Profissional (`/`)**: Resumo dos próximos atendimentos de clientes e atalhos rápidos para criar serviço e abrir disponibilidade.
-- **Meus Serviços (`/services/[id]`)**: Listagem dos serviços vinculados ao profissional com exclusão inline segura e invalidação automática de cache.
+### 4. Jornada do Profissional (`role: "professional"`)
+- **Painel Profissional (`/`)**: Acesso direto ao Assistente de Voz, resumo dos próximos atendimentos de clientes e atalhos rápidos para criar serviço e abrir disponibilidade.
+- **Meus Serviços (`/services/[id]`)**: Listagem dos serviços vinculados ao profissional com **edição inline** (nome, duração com chips rápidos, valor e descrição) e **exclusão inline** com confirmação segura e invalidação automática de cache.
 - **Criar Serviço (`/services/create`)**: Formulário com sugestões rápidas de duração (`30 min`, `45 min`, `1h`, `1h30`, `2h`), contador de caracteres (`500`) e **pré-visualização em tempo real** do card exatamente como aparecerá no catálogo.
 - **Disponibilidade (`/availability`)**: Calendário interativo com bloqueio de datas passadas (`disablePast`), indicadores visuais nos dias que já possuem horários configurados e cadastro/exclusão de janelas de atendimento.
-- **Agenda de Clientes (`/appointments/[id]`)**: Acompanhamento dos horários reservados pelos clientes com identificação completa de cada atendimento.
+- **Agenda de Clientes (`/appointments/[id]`)**: Acompanhamento dos horários reservados com badge **`Pendente`** para atendimentos já encerrados e botão **"Marcar como concluído"** (`PATCH /appointments/:id`).
 
 ---
 
@@ -61,6 +67,9 @@ Interface web responsiva do sistema **Agendamentos!**, construída com **Next.js
 
 ```text
 ├── app/
+│   ├── (dashboard)/
+│   │   └── voice-agent/
+│   │       └── page.tsx            # Assistente de Voz em tempo real (LiveKit)
 │   ├── actions/
 │   │   └── cacheActions.ts         # Server Actions para invalidação de cache por tags (updateTag)
 │   ├── appointments/[id]/
@@ -95,8 +104,9 @@ Interface web responsiva do sistema **Agendamentos!**, construída com **Next.js
 │   ├── field.tsx
 │   └── input-group.tsx
 ├── lib/
-│   ├── __tests__/                  # Testes dos utilitários de formatação
-│   ├── api.ts                      # Configuração centralizada da URL da API
+│   ├── __tests__/                  # Testes dos utilitários de formatação e apiFetch
+│   ├── api.ts                      # Configuração centralizada da URL da API (server-safe)
+│   ├── apiFetch.ts                 # Wrapper autenticado que trata 401 (logout + redirect para /)
 │   ├── format.ts                   # Formatadores pt-BR (moeda BRL, duração, datas e rótulos relativos)
 │   ├── useNow.ts                   # Hook temporal livre de mismatch de hidratação (useSyncExternalStore)
 │   └── utils.ts                    # Utilitário cn() (clsx + tailwind-merge)
@@ -116,6 +126,8 @@ Interface web responsiva do sistema **Agendamentos!**, construída com **Next.js
 
 ## Destaques de Engenharia, UX e Acessibilidade
 
+- **Tratamento Centralizado de Sessão Expirada (`apiFetch`):**
+  - Todas as requisições autenticadas passam por `lib/apiFetch.ts`, que envia `credentials: "include"` automaticamente e, ao receber `401 Unauthorized` (JWT expirado), limpa o estado local do Zustand, esvazia o cache de agendamentos e redireciona o usuário para `/`.
 - **Hidratação Segura sem Flash de Estado (`useAuthHydrated` & `useNow`):**
   - O estado de autenticação persistido no `localStorage` expõe `useAuthHydrated()`, evitando que usuários logados vejam um "flash" da landing page de visitantes durante o carregamento inicial.
   - O relógio do cliente (`useNow`) utiliza `useSyncExternalStore` para calcular prazos de 24h e rótulos relativos (`Hoje`, `Amanhã`) sem causar erros de hidratação no React 19.
@@ -133,7 +145,8 @@ Interface web responsiva do sistema **Agendamentos!**, construída com **Next.js
 
 | Rota | Perfil | Descrição |
 | :--- | :--- | :--- |
-| `/` | Todos | Landing page para visitantes ou Painel Inicial para Clientes e Profissionais |
+| `/` | Todos | Landing page para visitantes ou Painel Inicial com destaque para o Assistente de Voz |
+| `/voice-agent` | Cliente / Profissional | Sala de conversa em tempo real com o **Assistente de Voz** (LiveKit) |
 | `/services` | Todos | Catálogo público de serviços com filtro de busca instantâneo |
 | `/services/details/[id]` | Todos / Cliente | Detalhes do serviço e seleção de data/horário livre para agendamento |
 | `/services/[id]` | Profissional | Gestão dos serviços criados pelo profissional (**Meus Serviços**) |
