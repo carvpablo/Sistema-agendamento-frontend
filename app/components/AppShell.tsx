@@ -17,6 +17,7 @@ import {
   Command,
   LayoutDashboard,
   LogOut,
+  Mic,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
@@ -83,6 +84,9 @@ function resolveActiveRoute(pathname: string, isProfessional: boolean) {
       activeId: "appointments",
       activeTitle: isProfessional ? "Agenda de Clientes" : "Meus Agendamentos",
     };
+  }
+  if (pathname === "/voice-agent") {
+    return { activeId: "voice-agent", activeTitle: "Assistente de Voz" };
   }
   return { activeId: "home", activeTitle: "Painel" };
 }
@@ -272,6 +276,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               icon: Sparkles,
               href: "/services",
             },
+            {
+              id: "voice-agent",
+              title: "Assistente de Voz",
+              icon: Mic,
+              href: "/voice-agent",
+            },
           ],
         },
         {
@@ -333,6 +343,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             icon: Calendar,
             href: userId ? `/appointments/${userId}` : "/appointments",
           },
+          {
+            id: "voice-agent",
+            title: "Assistente de Voz",
+            icon: Mic,
+            href: "/voice-agent",
+          },
         ],
       },
     ];
@@ -372,6 +388,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         action: () => {
           if (userId) router.push(`/appointments/${userId}`);
         },
+      },
+      {
+        id: "cmd-voice-agent",
+        label: "Abrir Assistente de Voz",
+        sublabel: "Conversar em tempo real com o agente LiveKit",
+        section: "Navegação",
+        icon: Mic,
+        action: () => router.push("/voice-agent"),
       },
     ];
 

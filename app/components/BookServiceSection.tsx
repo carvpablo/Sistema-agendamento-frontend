@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import useAuth from "@/store/auth";
 import { formatCurrency } from "@/lib/format";
 import { API_URL } from "@/lib/api";
+import { apiFetch } from "@/lib/apiFetch";
 import { invalidateAppointmentsCache } from "@/app/actions/cacheActions";
 import { clearClientAppointmentsCache } from "@/store/appointmentsClientCache";
 
@@ -140,12 +141,11 @@ export default function BookServiceSection({
     setSuccessMessage(null);
 
     try {
-      const response = await fetch(`${API_URL}/appointments`, {
+      const response = await apiFetch("/appointments", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        credentials: "include",
         body: JSON.stringify({
           serviceId,
           professionalId: selectedProfessionalId,

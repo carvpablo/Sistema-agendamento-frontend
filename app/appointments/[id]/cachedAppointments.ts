@@ -1,17 +1,16 @@
+import { apiFetch } from "@/lib/apiFetch";
 import { type Appointment } from "./page";
-import { API_URL } from "@/lib/api";
 
 export async function fetchCachedAppointments(
   id: string,
   role?: string,
 ): Promise<Appointment[]> {
-  const baseUrl =
+  const path =
     role === "professional"
-      ? `${API_URL}/professionals/${id}/appointments`
-      : `${API_URL}/clients/${id}/appointments`;
+      ? `/professionals/${id}/appointments`
+      : `/clients/${id}/appointments`;
 
-  const response = await fetch(baseUrl, {
-    credentials: "include",
+  const response = await apiFetch(path, {
     cache: "no-store",
   });
 

@@ -4,8 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import useAuth from "@/store/auth";
+import { apiFetch } from "@/lib/apiFetch";
 import { type Availability } from "@/types/types";
-import { API_URL } from "@/lib/api";
 import { Calendar } from "@/components/ui/calendar";
 import {
   Card,
@@ -47,10 +47,9 @@ export default function AvailabilityPage() {
     if (!user || user.role !== "professional") return;
     try {
       setIsLoading(true);
-      const response = await fetch(
-        `${API_URL}/professionals/${user.id}/availability`,
+      const response = await apiFetch(
+        `/professionals/${user.id}/availability`,
         {
-          credentials: "include",
           cache: "no-store",
         },
       );
@@ -79,10 +78,9 @@ export default function AvailabilityPage() {
 
     async function loadInitialAvailabilities() {
       try {
-        const response = await fetch(
-          `${API_URL}/professionals/${user!.id}/availability`,
+        const response = await apiFetch(
+          `/professionals/${user!.id}/availability`,
           {
-            credentials: "include",
             cache: "no-store",
           },
         );
@@ -152,21 +150,17 @@ export default function AvailabilityPage() {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch(
-        `${API_URL}/professionals/availability`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          credentials: "include",
-          body: JSON.stringify({
-            professionalId: user.id,
-            startAt: startDate.toISOString(),
-            endAt: endDate.toISOString(),
-          }),
+      const response = await apiFetch("/professionals/availability", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
         },
-      );
+        body: JSON.stringify({
+          professionalId: user.id,
+          startAt: startDate.toISOString(),
+          endAt: endDate.toISOString(),
+        }),
+      });
 
       const result = await response.json();
 
@@ -188,13 +182,9 @@ export default function AvailabilityPage() {
     if (!confirm("Tem certeza que deseja remover este horário?")) return;
 
     try {
-      const response = await fetch(
-        `${API_URL}/professionals/availability/${id}`,
-        {
-          method: "DELETE",
-          credentials: "include",
-        },
-      );
+      const response = await apiFetch(`/professionals/availability/${id}`, {
+        method: "DELETE",
+      });
 
       if (!response.ok) {
         throw new Error("Falha ao excluir disponibilidade.");

@@ -11,12 +11,12 @@ import {
 import AppointmentList from "@/app/components/AppointmentList";
 import { fetchCachedAppointments } from "./cachedAppointments";
 import { invalidateAppointmentsCache } from "@/app/actions/cacheActions";
-import { API_URL } from "@/lib/api";
 import {
   getClientAppointmentsCache,
   setClientAppointmentsCache,
 } from "@/store/appointmentsClientCache";
 import { useNow } from "@/lib/useNow";
+import { apiFetch } from "@/lib/apiFetch";
 import { cn } from "@/lib/utils";
 
 export interface Appointment {
@@ -190,13 +190,9 @@ function UserAppointmentsView() {
     setStatusNotice(null);
 
     try {
-      const response = await fetch(
-        `${API_URL}/appointments/${appointmentId}/cancel`,
-        {
-          method: "PATCH",
-          credentials: "include",
-        },
-      );
+      const response = await apiFetch(`/appointments/${appointmentId}/cancel`, {
+        method: "PATCH",
+      });
 
       const data = await response.json();
 
@@ -241,17 +237,13 @@ function UserAppointmentsView() {
     setStatusNotice(null);
 
     try {
-      const response = await fetch(
-        `${API_URL}/appointments/${appointmentId}`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          credentials: "include",
-          body: JSON.stringify({ status: "COMPLETED" }),
+      const response = await apiFetch(`/appointments/${appointmentId}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
         },
-      );
+        body: JSON.stringify({ status: "COMPLETED" }),
+      });
 
       const data = (await response.json().catch(() => ({}))) as {
         error?: string;
