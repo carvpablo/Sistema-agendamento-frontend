@@ -295,44 +295,45 @@ export default function Home() {
         </div>
       </div>
 
-      {/* Destaque principal: Assistente de Voz em tempo real */}
-      <section
-        aria-label="Assistente de Voz"
-        className="rounded-2xl bg-card border border-primary/30 p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5"
-      >
-        <div className="flex items-start gap-4 min-w-0">
-          <div className="w-12 h-12 rounded-xl bg-primary/10 border border-primary/25 text-primary dark:text-accent-foreground flex items-center justify-center shrink-0">
-            <AudioLines
+      {/* Destaque principal: Assistente de Voz em tempo real (exclusivo para clientes) */}
+      {!isProfessional && (
+        <section
+          aria-label="Assistente de Voz"
+          className="rounded-2xl bg-card border border-primary/30 p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5"
+        >
+          <div className="flex items-start gap-4 min-w-0">
+            <div className="w-12 h-12 rounded-xl bg-primary/10 border border-primary/25 text-primary dark:text-accent-foreground flex items-center justify-center shrink-0">
+              <AudioLines
+                aria-hidden="true"
+                className="w-6 h-6"
+                strokeWidth={1.75}
+              />
+            </div>
+            <div className="space-y-1 min-w-0">
+              <h2 className="text-base font-bold text-card-foreground">
+                Assistente de Voz em tempo real
+              </h2>
+              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-xl">
+                Fale naturalmente para consultar serviços, conferir horários
+                livres e realizar agendamentos sem navegar por formulários.
+              </p>
+            </div>
+          </div>
+
+          <Link
+            href="/voice-agent"
+            className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Mic aria-hidden="true" className="w-4 h-4" strokeWidth={1.75} />
+            <span>Iniciar conversa</span>
+            <ArrowRight
               aria-hidden="true"
-              className="w-6 h-6"
+              className="w-3.5 h-3.5"
               strokeWidth={1.75}
             />
-          </div>
-          <div className="space-y-1 min-w-0">
-            <h2 className="text-base font-bold text-card-foreground">
-              Assistente de Voz em tempo real
-            </h2>
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-xl">
-              {isProfessional
-                ? "Inicie uma conversa por voz para interagir com o agente de atendimento e testar a experiência dos clientes."
-                : "Fale naturalmente para consultar serviços, conferir horários livres e realizar agendamentos sem navegar por formulários."}
-            </p>
-          </div>
-        </div>
-
-        <Link
-          href="/voice-agent"
-          className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <Mic aria-hidden="true" className="w-4 h-4" strokeWidth={1.75} />
-          <span>Iniciar conversa</span>
-          <ArrowRight
-            aria-hidden="true"
-            className="w-3.5 h-3.5"
-            strokeWidth={1.75}
-          />
-        </Link>
-      </section>
+          </Link>
+        </section>
+      )}
 
       {/* Agenda: o próximo horário lidera; contagens viram uma linha de apoio */}
       <section className="rounded-2xl bg-card border border-border overflow-hidden">

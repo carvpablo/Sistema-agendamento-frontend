@@ -276,12 +276,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               icon: Sparkles,
               href: "/services",
             },
-            {
-              id: "voice-agent",
-              title: "Assistente de Voz",
-              icon: Mic,
-              href: "/voice-agent",
-            },
           ],
         },
         {
@@ -389,15 +383,18 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           if (userId) router.push(`/appointments/${userId}`);
         },
       },
-      {
+    ];
+
+    if (!isProfessional) {
+      cmds.push({
         id: "cmd-voice-agent",
         label: "Abrir Assistente de Voz",
         sublabel: "Conversar em tempo real com o agente LiveKit",
         section: "Navegação",
         icon: Mic,
         action: () => router.push("/voice-agent"),
-      },
-    ];
+      });
+    }
 
     if (isProfessional) {
       cmds.push(
